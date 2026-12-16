@@ -1,0 +1,46 @@
+
+name: Build SOHBA APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Prepare Flutter project
+        run: |
+          flutter create --platforms=android --org com.sohba .
+          mkdir -p /tmp/sohba
+          unzip -o SOHBA_Flutter_Project.zip -d /tmp/sohba
+          SOURCE=$(find /tmp/sohba -name pubspec.yaml -print -quit)
+          DIR=$(dirname "$SOURCE")
+          cp "$SOURCE" pubspec.yaml
+          cp -r "$DIR/lib" .
+          flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SOHBA-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
